@@ -11,7 +11,7 @@ import {
   type HabitEntry,
 } from '../store/habits'
 import { useTasksStore, taskVisibleOnDate } from '../store/tasks'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import './Dashboard.css'
 import QuickAddSheet from '../components/QuickAddSheet'
 import HabitWizard from '../components/HabitWizard'
@@ -170,6 +170,7 @@ export default function Dashboard({ selectedDate }: DashboardProps) {
                   pendingSync={!habit.synced || pendingHabitIds.has(habit.id)}
                   displayState={displayState}
                   locked={selectedDate > todayLocal()}
+                  onDecrease={() => logCompletion(habit.id, selectedDate, -1)}
                   onAdvance={() => {
                     if (habit.evaluation.type === 'counter') logCompletion(habit.id, selectedDate)
                     else setEntryState(habit.id, selectedDate, nextBinaryHabitState(displayState))
@@ -269,10 +270,11 @@ interface HabitCardProps {
   pendingSync: boolean
   displayState: HabitDisplayState
   locked: boolean
+  onDecrease: () => void
   onAdvance: () => void
 }
 
-function HabitCard({ habit, entry, pendingSync, displayState, locked, onAdvance }: HabitCardProps) {
+function HabitCard({ habit, entry, pendingSync, displayState, locked, onDecrease, onAdvance }: HabitCardProps) {
   const target = habit.evaluation.type === 'binary' ? 1 : habit.evaluation.target
   const count = entry?.value ?? 0
   return (
@@ -284,7 +286,17 @@ function HabitCard({ habit, entry, pendingSync, displayState, locked, onAdvance 
           {pendingSync && <span className="task-offline-badge" title="Pending sync">●</span>}
         </span>
         <span className="habit-home-meta">
-          <strong>{count}/{target}</strong>
+          {habit.evaluation.type === 'counter' && (
+            <span className="habit-stepper">
+              <button type="button" aria-label={`Decrease ${habit.name}`} disabled={locked || count <= 0} onClick={onDecrease}>
+                <Minus size={17} />
+              </button>
+              <button type="button" aria-label={`Increase ${habit.name}`} disabled={locked} onClick={onAdvance}>
+                <Plus size={17} />
+              </button>
+            </span>
+          )}
+          <strong aria-live="polite">{count}/{target}</strong>
           <span>{displayState}</span>
         </span>
       </div>

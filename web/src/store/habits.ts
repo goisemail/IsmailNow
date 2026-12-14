@@ -88,7 +88,7 @@ interface HabitsStore {
   applySyncResult: (habits: Habit[], entries?: HabitEntry[]) => void
   addHabit: (habit: HabitDraft) => string
   updateHabit: (id: string, patch: Partial<HabitDraft>) => void
-  logCompletion: (id: string, date?: string) => void
+  logCompletion: (id: string, date?: string, step?: 1 | -1) => void
   setEntryState: (id: string, date: string, state: HabitEntryState, value?: number) => void
   resetEntry: (id: string, date: string) => void
   archiveHabit: (id: string, archived: boolean) => void
@@ -381,11 +381,16 @@ export const useHabitsStore = create<HabitsStore>((set, get) => {
         : habit), get().entries)
     },
 
-    logCompletion: (id, date = todayLocal()) => {
+    logCompletion: (id, date = todayLocal(), step = 1) => {
       const habit = get().habits.find((candidate) => candidate.id === id)
       if (!habit || !habitIsDueOnDate(habit, date) || date > todayLocal()) return
-      const existing = getHabitEntry(get().entries, id, date)
-      const now = updatedTimestamp(existing?.updatedAt)
+      const previous = get().entries.find(entry => entry.habitId === id && entry.date === date)
+      const existing = previous?.isDeleted ? undefined : previous
+      if (step === -1) {
+        if (habit.evaluation.type !== 'counter' || !existing?.value) return
+        if (existing.value <= 1) return get().resetEntry(id, date)
+      }
+      const now = updatedTimestamp(previous?.updatedAt)
       let next: HabitEntry
       if (habit.evaluation.type === 'binary') {
         next = {
@@ -401,7 +406,7 @@ export const useHabitsStore = create<HabitsStore>((set, get) => {
         }
       } else {
         const target = habit.evaluation.target
-        const value = (existing?.value ?? 0) + 1
+        const value = (existing?.value ?? 0) + step
         const complete = habit.evaluation.criterion === 'any' ||
           (habit.evaluation.criterion === 'atLeast' && value >= target) ||
           (habit.evaluation.criterion === 'exactly' && value === target) ||
@@ -419,7 +424,7 @@ export const useHabitsStore = create<HabitsStore>((set, get) => {
           synced: false,
         }
       }
-      commit(get().habits, mergeHabitEntries([next], get().entries))
+      commit(get().habits, mergeHabitEntries([...get().entries, next], []))
     },
 
     setEntryState: (id, date, state, value) => {
