@@ -36,7 +36,8 @@ it('rescales positive counts by habit and month when new entries arrive', () => 
 it('only marks completed binary days and uses a constant size', () => {
   render(<HabitCalendar habit={{ ...habit, evaluation: { type: 'binary' } }} today={today}
     entries={[entry(today, 10), entry('2026-03-01', 20), { ...entry('2026-03-02', 1), state: 'skipped' }]} />)
-  expect(dot(today)).toBe('12px')
-  expect(dot('2026-03-01')).toBe('12px')
-  expect(dot('2026-03-02')).toBeUndefined()
+  expect(screen.getByText('10', { selector: 'b' })).toHaveClass('completed-date')
+  expect(screen.getByText('1', { selector: 'b' })).toHaveClass('completed-date')
+  expect(screen.getByText('2', { selector: 'b' })).not.toHaveClass('completed-date')
+  expect(dot(today)).toBeUndefined()
 })
