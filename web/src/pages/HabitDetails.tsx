@@ -1,3 +1,4 @@
+import HabitCalendar from '../components/HabitCalendar'
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getHabitDisplayState, getHabitEntry, getHabitStats, habitIsDueOnDate, nextBinaryHabitState, todayLocal, useHabitsStore } from '../store/habits'
@@ -68,9 +69,10 @@ export default function HabitDetails() {
       </div>
 
       <section className="habit-stats-panel">
+        <HabitCalendar key={habit.id} habit={habit} entries={entries} today={today} />
         <div className="habit-stats-grid">
           <div><span>Today</span><strong>{count}<small>/{target}</small></strong></div>
-          <div><span>Current streak</span><strong>{stats.currentStreak}<small> days</small></strong></div>
+          <div><span>Current streak</span><strong>{stats.currentStreak}<small> days</small></strong><small>Best {stats.bestStreak} days</small></div>
           <div><span>Success rate</span><strong>{stats.successRate}<small>%</small></strong></div>
           <div><span>Last logged</span><strong className="habit-stat-date">{lastLogged ?? 'Not yet'}</strong></div>
         </div>
