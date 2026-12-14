@@ -1,3 +1,4 @@
+import HabitStepper from '../components/HabitStepper'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   getHabitDisplayState,
@@ -170,6 +171,7 @@ export default function Dashboard({ selectedDate }: DashboardProps) {
                   pendingSync={!habit.synced || pendingHabitIds.has(habit.id)}
                   displayState={displayState}
                   locked={selectedDate > todayLocal()}
+                  onDecrease={() => logCompletion(habit.id, selectedDate, -1)}
                   onAdvance={() => {
                     if (habit.evaluation.type === 'counter') logCompletion(habit.id, selectedDate)
                     else setEntryState(habit.id, selectedDate, nextBinaryHabitState(displayState))
@@ -269,10 +271,11 @@ interface HabitCardProps {
   pendingSync: boolean
   displayState: HabitDisplayState
   locked: boolean
+  onDecrease: () => void
   onAdvance: () => void
 }
 
-function HabitCard({ habit, entry, pendingSync, displayState, locked, onAdvance }: HabitCardProps) {
+function HabitCard({ habit, entry, pendingSync, displayState, locked, onDecrease, onAdvance }: HabitCardProps) {
   const target = habit.evaluation.type === 'binary' ? 1 : habit.evaluation.target
   const count = entry?.value ?? 0
   return (
@@ -284,7 +287,11 @@ function HabitCard({ habit, entry, pendingSync, displayState, locked, onAdvance 
           {pendingSync && <span className="task-offline-badge" title="Pending sync">●</span>}
         </span>
         <span className="habit-home-meta">
-          <strong>{count}/{target}</strong>
+          {habit.evaluation.type === 'counter' && (
+            <HabitStepper name={habit.name} count={count} locked={locked}
+              onDecrease={onDecrease} onIncrease={onAdvance} />
+          )}
+          <strong aria-live="polite">{count}/{target}</strong>
           <span>{displayState}</span>
         </span>
       </div>

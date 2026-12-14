@@ -1,3 +1,4 @@
+import HabitStepper from '../components/HabitStepper'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -64,8 +65,8 @@ export default function Habits() {
               today={today}
               pendingHabitIds={pendingHabitIds}
               onOpen={(habit) => navigate(`/habit/${habit.id}`)}
-              onState={(habit, displayState) => {
-                if (habit.evaluation.type === 'counter') logCompletion(habit.id, today)
+              onState={(habit, displayState, step) => {
+                if (habit.evaluation.type === 'counter') logCompletion(habit.id, today, step)
                 else setEntryState(habit.id, today, nextBinaryHabitState(displayState))
               }}
               onEdit={(habit) => { setEditingHabit(habit); setWizardOpen(true) }}
@@ -119,7 +120,7 @@ interface HabitSectionProps {
   pendingHabitIds: Set<string>
   finished?: boolean
   onOpen: (habit: Habit) => void
-  onState: (habit: Habit, displayState: HabitDisplayState) => void
+  onState: (habit: Habit, displayState: HabitDisplayState, step?: 1 | -1) => void
   onEdit: (habit: Habit) => void
   onDelete: (id: string) => void
 }
@@ -143,7 +144,7 @@ function HabitSection({ title, habits, entries, today, pendingHabitIds, finished
               finished={finished}
               stats={getHabitStats(habit, entries)}
               onOpen={() => onOpen(habit)}
-              onState={() => onState(habit, displayState)}
+              onState={(step) => onState(habit, displayState, step)}
               onEdit={() => onEdit(habit)}
               onDelete={() => onDelete(habit.id)}
             />
@@ -163,7 +164,7 @@ interface HabitRowProps {
   finished?: boolean
   stats: HabitStats
   onOpen: () => void
-  onState: () => void
+  onState: (step?: 1 | -1) => void
   onEdit: () => void
   onDelete: () => void
 }
@@ -177,6 +178,7 @@ function HabitRow({ habit, entry, pendingSync, displayState, due, finished, stat
       data-testid={`habit-row-${habit.id}`}
       onClick={onOpen}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
           onOpen()
@@ -195,7 +197,13 @@ function HabitRow({ habit, entry, pendingSync, displayState, due, finished, stat
             </span>
             <span className="habit-stat-hint"><BarChart3 size={13} /> View statistics</span>
           </div>
-          <span className="habit-counter">{count}<small>/{target}</small></span>
+          <span className="habit-count-controls">
+            {!finished && habit.evaluation.type === 'counter' && (
+              <HabitStepper name={habit.name} count={count} locked={!due}
+                onDecrease={() => onState(-1)} onIncrease={() => onState(1)} />
+            )}
+            <span className="habit-counter" aria-live="polite">{count}<small>/{target}</small></span>
+          </span>
         </div>
         <div className="habit-manage-metrics">
           <span>🔥 <strong>{stats.currentStreak}</strong> streak</span>
@@ -209,7 +217,7 @@ function HabitRow({ habit, entry, pendingSync, displayState, due, finished, stat
           <span onClick={(event) => event.stopPropagation()}>
             <HabitStateControl
               state={displayState}
-              onClick={onState}
+              onClick={() => onState()}
               disabled={!due}
               label={due ? `Set state for ${habit.name}` : `${habit.name} is not scheduled today`}
               testId={`habit-log-${habit.id}`}
