@@ -1,3 +1,4 @@
+import HabitStepper from '../components/HabitStepper'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   getHabitDisplayState,
@@ -11,7 +12,7 @@ import {
   type HabitEntry,
 } from '../store/habits'
 import { useTasksStore, taskVisibleOnDate } from '../store/tasks'
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import './Dashboard.css'
 import QuickAddSheet from '../components/QuickAddSheet'
 import HabitWizard from '../components/HabitWizard'
@@ -287,14 +288,8 @@ function HabitCard({ habit, entry, pendingSync, displayState, locked, onDecrease
         </span>
         <span className="habit-home-meta">
           {habit.evaluation.type === 'counter' && (
-            <span className="habit-stepper">
-              <button type="button" aria-label={`Decrease ${habit.name}`} disabled={locked || count <= 0} onClick={onDecrease}>
-                <Minus size={17} />
-              </button>
-              <button type="button" aria-label={`Increase ${habit.name}`} disabled={locked} onClick={onAdvance}>
-                <Plus size={17} />
-              </button>
-            </span>
+            <HabitStepper name={habit.name} count={count} locked={locked}
+              onDecrease={onDecrease} onIncrease={onAdvance} />
           )}
           <strong aria-live="polite">{count}/{target}</strong>
           <span>{displayState}</span>
