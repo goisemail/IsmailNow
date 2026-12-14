@@ -13,7 +13,7 @@ const habit: Habit = {
 function entry(date: string, value: number): HabitEntry {
   return { ...metadata, id: date, habitId: habit.id, date, value, state: value >= 10 ? 'completed' : 'inProgress' }
 }
-const dot = (date: string) => screen.getByLabelText(new RegExp(date)).querySelector('i')?.style.width
+const dot = (date: string) => screen.getByLabelText(new RegExp(date)).querySelector<HTMLElement>('b.completed-date')?.style.width
 
 it('rescales positive counts by habit and month when new entries arrive', () => {
   const entries = [
@@ -22,13 +22,13 @@ it('rescales positive counts by habit and month when new entries arrive', () => 
     { ...entry('2026-03-04', 200), habitId: 'other' }, entry('2026-03-11', 500),
   ]
   const { rerender } = render(<HabitCalendar habit={habit} today={today} entries={entries} />)
-  expect(dot('2026-03-01')).toBe('24px')
+  expect(dot('2026-03-01')).toBe('38px')
   expect(dot('2026-03-02')).toBeUndefined()
   rerender(<HabitCalendar habit={habit} today={today} entries={[...entries, entry(today, 20)]} />)
-  expect(dot('2026-03-01')).toBe('12px')
-  expect(dot(today)).toBe('24px')
+  expect(dot('2026-03-01')).toBe('30px')
+  expect(dot(today)).toBe('38px')
   fireEvent.click(screen.getByLabelText('Previous month'))
-  expect(dot('2026-02-28')).toBe('24px')
+  expect(dot('2026-02-28')).toBe('38px')
   fireEvent.click(screen.getByLabelText('Previous month'))
   expect(dot('2026-01-01')).toBeUndefined()
 })
@@ -39,5 +39,5 @@ it('only marks completed binary days and uses a constant size', () => {
   expect(screen.getByText('10', { selector: 'b' })).toHaveClass('completed-date')
   expect(screen.getByText('1', { selector: 'b' })).toHaveClass('completed-date')
   expect(screen.getByText('2', { selector: 'b' })).not.toHaveClass('completed-date')
-  expect(dot(today)).toBeUndefined()
+  expect(dot(today)).toBe('')
 })

@@ -67,15 +67,15 @@ export default function HabitCalendar({ habit, entries, today }: Props) {
         }}>
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(name => <small key={name}>{name}</small>)}
         {days.map(({ date, number, value, detail, due }) => {
-          // Scale area with count, keeping even small positive values visible.
-          const size = counter && peak ? Math.max(5, 24 * Math.sqrt(value / peak)) : 0
+          // Leave room for two digits even at the smallest positive count.
+          const size = counter && value > 0 ? 22 + 16 * Math.sqrt(value / peak) : undefined
           return (
             <button key={date} style={{ gridColumnStart: number === 1 ? getISODay(first) : undefined }}
               aria-label={date + ', ' + detail} aria-pressed={date === selected}
               aria-current={date === today ? 'date' : undefined} disabled={date > today}
               className={!due && !value ? 'unscheduled' : ''} onClick={() => setSelected(date)}>
-              {counter && <span>{value > 0 && <i style={{ width: size, height: size }} />}</span>}
-              <b className={!counter && value ? "completed-date" : undefined}>{number}</b>
+              <b className={value > 0 ? "completed-date" : undefined}
+                style={size ? { width: size, height: size } : undefined}>{number}</b>
             </button>
           )
         })}
