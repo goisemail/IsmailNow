@@ -1,0 +1,70 @@
+.habit-calendar {
+  max-width: 560px;
+  margin: 0 auto 24px;
+  text-align: center;
+  color: #343a40;
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-calendar header, .habit-calendar footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.habit-calendar button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  padding: 3px 0;
+  min-height: 44px;
+}
+
+.habit-calendar header button { width: 44px; }
+.habit-calendar label { position: relative; font-weight: 700; }
+.habit-calendar input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.habit-calendar input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.habit-calendar label:focus-within { outline: 2px solid #198754; }
+.habit-calendar button:disabled, .activity-days .unscheduled { color: #929ba4; }
+.habit-calendar button:enabled:hover, .activity-days button[aria-pressed=true] { background: #e6f6ee; }
+
+.activity-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px 0;
+  margin: 12px 0;
+  touch-action: pan-y pinch-zoom;
+}
+
+.activity-days span { display: grid; place-items: center; height: 26px; }
+.activity-days i { border-radius: 50%; background: #169958; }
+.activity-days b { width: 24px; line-height: 24px; font-size: 14px; font-weight: 500; }
+.activity-days [aria-current=date] b { border-radius: 50%; box-shadow: inset 0 0 0 1.5px #198754; }
+.habit-calendar small, .habit-calendar footer { font-size: 12px; color: #606c76; }
+.habit-calendar p { margin: 10px 0; font-size: 14px; text-transform: capitalize; }
+.habit-calendar footer {
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-evenly;
+  padding: 14px 0;
+  border-top: 1px solid #e9ecef;
+}
+
+.habit-calendar strong { display: block; color: #212529; font-size: 18px; }
