@@ -7,18 +7,19 @@ import './TaskWizard.css'
 interface TaskWizardProps {
   today: string
   task?: PendingTask | null
+  initialGroup?: string
   onClose: () => void
   onSave: (name: string, startDate: string, endDate?: string, groupName?: string) => Promise<void>
 }
 
-export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardProps) {
+export default function TaskWizard({ today, task, initialGroup, onClose, onSave }: TaskWizardProps) {
   const [name, setName] = useState(task?.title ?? '')
   const [details, setDetails] = useState(false)
   const [start, setStart] = useState(task?.startDate)
   const [end, setEnd] = useState(task?.endDate ?? '')
   const groups = useTasksStore(state => state.groups.names)
   const createGroup = useTasksStore(state => state.createGroup)
-  const [group, setGroup] = useState(task?.groupName ?? '')
+  const [group, setGroup] = useState((task ? task.groupName : initialGroup) ?? '')
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
   const selected = groups.find(item => groupKey(item) === groupKey(group)) ?? ''
@@ -34,7 +35,9 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
   }
 
   const startDate = start || today
-  const invalid = !!end && end < startDate
+  const invalidStart = !!task?.completedDate && startDate > task.completedDate
+  const invalidEnd = !!end && end < startDate
+  const invalid = invalidStart || invalidEnd
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -67,12 +70,18 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
             <>
               <label className="task-wizard-label" htmlFor="task-start">Start date (optional)</label>
               <input autoFocus type="date" id="task-start" className="task-wizard-input"
-                value={start ?? today} onChange={event => setStart(event.target.value)} />
+                value={start ?? today} max={task?.completedDate} onChange={event => setStart(event.target.value)}
+                aria-invalid={invalidStart} aria-describedby={invalidStart ? 'task-start-error' : undefined} />
+              {invalidStart && (
+                <small id="task-start-error" className="text-danger" role="alert">
+                  Start date must be on or before completion ({task?.completedDate}).
+                </small>
+              )}
               <label className="task-wizard-label mt-3" htmlFor="task-end">End date (optional)</label>
               <input type="date" id="task-end" className="task-wizard-input"
                 value={end} min={startDate} onChange={event => setEnd(event.target.value)}
-                aria-invalid={invalid} aria-describedby={invalid ? 'task-date-error' : undefined} />
-              {invalid && (
+                aria-invalid={invalidEnd} aria-describedby={invalidEnd ? 'task-date-error' : undefined} />
+              {invalidEnd && (
                 <small id="task-date-error" className="text-danger" role="alert">
                   End date must be on or after the start date.
                 </small>
