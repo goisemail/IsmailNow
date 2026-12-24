@@ -1,3 +1,4 @@
+import { groupKey } from '../lib/taskGroups'
 import { taskSections } from '../utils/taskSections'
 import { useEffect, useRef, useState } from 'react'
 import { useTasksStore, PendingTask } from '../store/tasks'
@@ -9,6 +10,7 @@ import './Tasks.css'
 
 export default function Tasks({ today }: { today: string }) {
   const tasks = useTasksStore((state) => state.tasks)
+  const groups = useTasksStore(state => state.groups.names)
   const addTask = useTasksStore((state) => state.addTask)
   const updateTask = useTasksStore((state) => state.updateTask)
   const markComplete = useTasksStore((state) => state.markComplete)
@@ -16,6 +18,9 @@ export default function Tasks({ today }: { today: string }) {
   const deleteTask = useTasksStore((state) => state.deleteTask)
   const { canSync, getAccessToken } = useAuth()
 
+  const [filter, setFilter] = useState('all')
+  const selectedGroup = groups.find(name => 'group:' + groupKey(name) === filter)
+  const showAll = filter !== 'ungrouped' && !selectedGroup
   const [taskWizardOpen, setTaskWizardOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<PendingTask | null>(null)
   const [visibleCompletedCount, setVisibleCompletedCount] = useState(3)
@@ -29,11 +34,14 @@ export default function Tasks({ today }: { today: string }) {
     }
   }
 
-  const active = tasks.filter(task => !task.isDeleted && !task.completedDate)
+  const filtered = tasks.filter(task => !task.isDeleted && (
+    showAll || groupKey(task.groupName ?? '') === groupKey(selectedGroup ?? '')
+  ))
+  const active = filtered.filter(task => !task.completedDate)
   const upcoming = active.filter(task => task.startDate > today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
-  const completed = tasks
-    .filter((t) => !!t.completedDate && !t.isDeleted)
+  const completed = filtered
+    .filter(task => !!task.completedDate)
     .sort((a, b) => {
       const completedDateOrder = (b.completedDate ?? '').localeCompare(a.completedDate ?? '')
       return completedDateOrder || b.createdAt.localeCompare(a.createdAt)
@@ -76,11 +84,29 @@ export default function Tasks({ today }: { today: string }) {
     <div className="tasks-page container-lg py-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h1 className="h3 mb-0">Tasks</h1>
+        <label className="task-group-filter">
+          Group
+          <select
+            value={showAll ? 'all' : filter}
+            onChange={event => {
+              setFilter(event.target.value)
+              setVisibleCompletedCount(3)
+            }}
+          >
+            <option value="all">All</option>
+            <option value="ungrouped">Default (No group)</option>
+            {groups.map(name => (
+              <option key={name} value={'group:' + groupKey(name)}>{name}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {active.length === 0 && completed.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="alert alert-info">
-          No tasks yet. Tap <strong>Add Task</strong> to create your first one!
+          {showAll
+            ? <>No tasks yet. Tap <strong>Add Task</strong> to create your first one!</>
+            : 'No tasks in this group. Select another group or All to view more tasks.'}
         </div>
       ) : (
         <>
@@ -117,7 +143,6 @@ export default function Tasks({ today }: { today: string }) {
                     onToggle={() => handleToggle(task)}
                     onEdit={() => handleOpenEditTask(task)}
                     onDelete={() => deleteTask(task.id, canSync ? getAccessToken : null)}
-                    canEdit={false}
                   />
                 ))}
               </div>
@@ -165,10 +190,9 @@ interface TaskRowProps {
   onToggle: () => void
   onEdit: () => void
   onDelete: () => void
-  canEdit?: boolean
 }
 
-function TaskRow({ task, today, onToggle, onEdit, onDelete, canEdit = true }: TaskRowProps) {
+function TaskRow({ task, today, onToggle, onEdit, onDelete }: TaskRowProps) {
   const isDone = !!task.completedDate
 
   return (
@@ -182,21 +206,19 @@ function TaskRow({ task, today, onToggle, onEdit, onDelete, canEdit = true }: Ta
       >
         {isDone && '✓'}
       </button>
-      {canEdit && (
-        <button
-          className="task-edit-btn"
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onEdit()
-          }}
-          title="Edit"
-          aria-label={`Edit ${task.title}`}
-          data-testid={`task-edit-${task.id}`}
-        >
-          <Pencil size={14} />
-        </button>
-      )}
+      <button
+        className="task-edit-btn"
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onEdit()
+        }}
+        title="Edit"
+        aria-label={`Edit ${task.title}`}
+        data-testid={`task-edit-${task.id}`}
+      >
+        <Pencil size={14} />
+      </button>
       <button
         className="task-delete-btn"
         type="button"

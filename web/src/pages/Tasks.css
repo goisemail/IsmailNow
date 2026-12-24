@@ -210,3 +210,39 @@
   }
 
 }
+
+.task-group-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #495057;
+}
+
+.task-group-filter select {
+  width: clamp(168px, 44vw, 200px);
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 10px;
+  background-color: #fff;
+  color: #212529;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.task-group-filter select:focus-visible {
+  outline: 2px solid #e72372;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .task-group-filter { color: #ced4da; }
+  .task-group-filter select {
+    color-scheme: dark;
+    background-color: #2b3035;
+    border-color: #59636d;
+    color: #f8f9fa;
+  }
+}
