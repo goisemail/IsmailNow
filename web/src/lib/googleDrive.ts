@@ -1,3 +1,4 @@
+import { mergeGroupNames } from './taskGroups'
 import type { Habit, HabitEntry, HabitEvaluation, HabitSchedule } from '../store/habits'
 import type { PendingTask } from '../store/tasks'
 import type { PendingPlan } from '../store/plans'
@@ -23,11 +24,15 @@ export interface DriveBackup {
   createdTime: string
 }
 
-export interface DriveTasksSnapshot {
+interface SyncRecords {
   tasks: PendingTask[]
   habits: Habit[]
   habitEntries: HabitEntry[]
   plans: PendingPlan[]
+  taskGroups: string[]
+}
+
+export interface DriveTasksSnapshot extends SyncRecords {
   file: DriveFileMeta
   duplicateFileIds: string[]
   contentFingerprint: string
@@ -40,6 +45,7 @@ interface SyncDocumentV4 {
   tasks: Omit<PendingTask, 'synced'>[]
   habits: Omit<Habit, 'synced'>[]
   habitEntries: Omit<HabitEntry, 'synced'>[]
+  taskGroups: string[]
   plans: Omit<PendingPlan, 'synced'>[]
 }
 
@@ -183,6 +189,7 @@ function parseTasks(candidates: unknown[]): PendingTask[] {
       updatedAt,
       synced: true,
       ...(typeof raw.backgroundColor === 'string' ? { backgroundColor: raw.backgroundColor } : {}),
+      ...(typeof raw.groupName === 'string' && raw.groupName.trim() ? { groupName: raw.groupName.trim() } : {}),
       ...(endDate ? { endDate } : {}),
       ...(completedDate ? { completedDate } : {}),
       ...(raw.isDeleted === true ? { isDeleted: true } : {}),
@@ -339,7 +346,7 @@ function migrateLegacyHabitEntries(candidates: unknown[], habits: Habit[]): Habi
   })
 }
 
-export function parseSyncDocument(text: string): { tasks: PendingTask[]; habits: Habit[]; habitEntries: HabitEntry[]; plans: PendingPlan[] } {
+export function parseSyncDocument(text: string): SyncRecords {
   if (!text.trim()) throw new DriveDataError('The Drive sync file is empty or truncated.')
   let parsed: unknown
   try {
@@ -347,9 +354,9 @@ export function parseSyncDocument(text: string): { tasks: PendingTask[]; habits:
   } catch {
     throw new DriveDataError('The Drive sync file contains invalid JSON.')
   }
-  if (Array.isArray(parsed)) return { tasks: parseTasks(parsed), habits: [], habitEntries: [], plans: [] }
+  if (Array.isArray(parsed)) return { tasks: parseTasks(parsed), habits: [], habitEntries: [], plans: [], taskGroups: [] }
   if (!parsed || typeof parsed !== 'object') throw new DriveDataError('The Drive sync file has an unsupported structure.')
-  const wrapped = parsed as { schemaVersion?: unknown; tasks?: unknown; habits?: unknown; habitEntries?: unknown; plans?: unknown; data?: { tasks?: unknown; habits?: unknown } }
+  const wrapped = parsed as { schemaVersion?: unknown; tasks?: unknown; habits?: unknown; habitEntries?: unknown; plans?: unknown; taskGroups?: unknown; data?: { tasks?: unknown; habits?: unknown } }
   if (wrapped.schemaVersion !== undefined && wrapped.schemaVersion !== 2 && wrapped.schemaVersion !== 3 && wrapped.schemaVersion !== SCHEMA_VERSION) {
     throw new DriveDataError('The Drive sync file uses an unsupported schema version.')
   }
@@ -365,7 +372,13 @@ export function parseSyncDocument(text: string): { tasks: PendingTask[]; habits:
     ? parseHabitEntries(wrapped.habitEntries)
     : migrateLegacyHabitEntries(habitCandidates, habits)
   const plans = Array.isArray(wrapped.plans) ? parsePlans(wrapped.plans) : []
-  return { tasks: parseTasks(taskCandidates), habits, habitEntries, plans }
+  const tasks = parseTasks(taskCandidates)
+  const names = wrapped.taskGroups ?? []
+  if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name.trim())) {
+    throw new DriveDataError('Invalid task groups.')
+  }
+  const taskGroups = mergeGroupNames(names, tasks.map(task => task.groupName ?? ''))
+  return { tasks, habits, habitEntries, plans, taskGroups }
 }
 
 export function parseTasksDocument(text: string): PendingTask[] {
@@ -380,10 +393,11 @@ function withoutSynced<T extends { synced: boolean }>(records: T[]): Omit<T, 'sy
   })
 }
 
-function createDocument(tasks: PendingTask[], habits: Habit[], habitEntries: HabitEntry[], plans: PendingPlan[] = []): SyncDocumentV4 {
+function createDocument(tasks: PendingTask[], habits: Habit[], habitEntries: HabitEntry[], plans: PendingPlan[] = [], taskGroups: string[] = []): SyncDocumentV4 {
   return {
     schemaVersion: SCHEMA_VERSION,
     updatedAt: new Date().toISOString(),
+    taskGroups,
     tasks: withoutSynced(tasks),
     habits: withoutSynced(habits),
     habitEntries: withoutSynced(habitEntries),
@@ -391,13 +405,15 @@ function createDocument(tasks: PendingTask[], habits: Habit[], habitEntries: Hab
   }
 }
 
-function canonicalData(tasks: PendingTask[], habits: Habit[], habitEntries: HabitEntry[], plans: PendingPlan[] = []): string {
+function canonicalData(tasks: PendingTask[], habits: Habit[], habitEntries: HabitEntry[], plans: PendingPlan[] = [], taskGroups: string[] = []): string {
   return JSON.stringify({
+    taskGroups: [...taskGroups].sort(),
     tasks: withoutSynced(tasks)
       .sort((left, right) => left.id.localeCompare(right.id))
       .map((task) => ({
         id: task.id,
         title: task.title,
+        groupName: task.groupName ?? null,
         backgroundColor: task.backgroundColor ?? null,
         startDate: task.startDate,
         endDate: task.endDate ?? null,
@@ -501,7 +517,7 @@ export async function getOrCreateDriveFile(getToken: TokenProvider): Promise<Dri
   }
 }
 
-async function readFile(getToken: TokenProvider, fileId: string): Promise<{ tasks: PendingTask[]; habits: Habit[]; habitEntries: HabitEntry[]; plans: PendingPlan[] }> {
+async function readFile(getToken: TokenProvider, fileId: string): Promise<SyncRecords> {
   const response = await requireOk(await driveFetch(getToken, `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`))
   return parseSyncDocument(await response.text())
 }
@@ -513,6 +529,7 @@ export async function loadTasksFromDrive(getToken: TokenProvider): Promise<Drive
     ? initializeFile(getToken, file)
     : file))
   const snapshots = await Promise.all(files.map(async (file) => ({ file, data: await readFile(getToken, file.id) })))
+  const taskGroups = mergeGroupNames(...snapshots.map(snapshot => snapshot.data.taskGroups))
   const tasks = new Map<string, PendingTask>()
   const habits = new Map<string, Habit>()
   const habitEntries = new Map<string, HabitEntry>()
@@ -537,6 +554,7 @@ export async function loadTasksFromDrive(getToken: TokenProvider): Promise<Drive
   }
   cachedFile = snapshots[0].file
   return {
+    taskGroups,
     file: snapshots[0].file,
     tasks: Array.from(tasks.values()),
     habits: Array.from(habits.values()),
@@ -548,6 +566,7 @@ export async function loadTasksFromDrive(getToken: TokenProvider): Promise<Drive
       Array.from(habits.values()),
       Array.from(habitEntries.values()),
       Array.from(plans.values()),
+      taskGroups,
     ),
     requiresCanonicalMigration: snapshots[0].file.appProperties?.purpose !== 'primary-sync',
   }
@@ -616,8 +635,9 @@ export async function saveTasksToDrive(
   baseFingerprint?: string,
   createBackup = true,
   requiresCanonicalMigration = false,
+  taskGroups: string[] = mergeGroupNames(tasks.map(task => task.groupName ?? '')),
 ): Promise<DriveFileMeta> {
-  if (baseFingerprint === canonicalData(tasks, habits, habitEntries, plans) && duplicateFileIds.length === 0) {
+  if (baseFingerprint === canonicalData(tasks, habits, habitEntries, plans, taskGroups) && duplicateFileIds.length === 0) {
     return base
   }
   const current = await getCurrentFile(getToken, base.id)
@@ -629,7 +649,7 @@ export async function saveTasksToDrive(
   )) {
     await createRecoverySnapshot(getToken, base, duplicateFileIds.length ? 'duplicate-migration' : 'pre-sync')
   }
-  const document = createDocument(tasks, habits, habitEntries, plans)
+  const document = createDocument(tasks, habits, habitEntries, plans, taskGroups)
   const response = await requireOk(await driveFetch(getToken,
     `https://www.googleapis.com/upload/drive/v3/files/${base.id}?uploadType=media&fields=id,version,size,appProperties`, {
       method: 'PATCH',
@@ -638,7 +658,7 @@ export async function saveTasksToDrive(
     }))
   const updated = (await response.json()) as DriveFileMeta
   const verified = await readFile(getToken, base.id)
-  if (canonicalData(verified.tasks, verified.habits, verified.habitEntries, verified.plans) !== canonicalData(tasks, habits, habitEntries, plans)) {
+  if (canonicalData(verified.tasks, verified.habits, verified.habitEntries, verified.plans, verified.taskGroups) !== canonicalData(tasks, habits, habitEntries, plans, taskGroups)) {
     throw new DriveConflictError('The Drive write was replaced before it could be verified.')
   }
   await requireOk(await driveFetch(getToken,
@@ -655,7 +675,7 @@ export async function saveTasksToDrive(
 export async function restoreDriveBackup(
   getToken: TokenProvider,
   backupId: string,
-): Promise<{ tasks: PendingTask[]; habits: Habit[]; habitEntries: HabitEntry[]; plans: PendingPlan[] }> {
+): Promise<SyncRecords> {
   const backup = await readFile(getToken, backupId)
   const current = await loadTasksFromDrive(getToken)
   await createRecoverySnapshot(getToken, current.file, 'pre-restore')
@@ -670,6 +690,7 @@ export async function restoreDriveBackup(
     undefined,
     false,
     false,
+    backup.taskGroups,
   )
   return backup
 }

@@ -6,6 +6,7 @@ export function buildBackupJson(
   habitEntries: HabitEntry[],
   tasks: PendingTask[],
   exportDate = new Date(),
+  taskGroups: string[] = [],
 ) {
-  return JSON.stringify({ habits, habitEntries, tasks, exportDate: exportDate.toISOString() }, null, 2)
+  return JSON.stringify({ habits, habitEntries, tasks, taskGroups, exportDate: exportDate.toISOString() }, null, 2)
 }

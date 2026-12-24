@@ -63,13 +63,13 @@ export default function Tasks({ today }: { today: string }) {
     setEditingTask(null)
   }
 
-  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string) => {
+  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string, groupName?: string) => {
     if (editingTask) {
-      updateTask(editingTask.id, taskName, startDate, endDate)
+      updateTask(editingTask.id, taskName, startDate, endDate, groupName)
       return
     }
 
-    await addTask(taskName, startDate, endDate)
+    await addTask(taskName, startDate, endDate, groupName)
   }
 
   return (

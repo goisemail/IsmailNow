@@ -1,3 +1,4 @@
+import { loadGroups, mergeGroupNames, saveGroups } from '../lib/taskGroups'
 import {
   createContext,
   useCallback,
@@ -138,6 +139,7 @@ function exportCurrentMemory(): void {
   const payload = JSON.stringify({
     exportedAt: new Date().toISOString(),
     tasks: useTasksStore.getState().tasks,
+    taskGroups: useTasksStore.getState().groups.names,
     habits: useHabitsStore.getState().habits,
     habitEntries: useHabitsStore.getState().entries,
     plans: usePlansStore.getState().plans,
@@ -417,11 +419,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const prepareGuestTransition = (profile: AppUser): boolean => {
     if (!user?.isGuest) return true
+    const guestGroups = useTasksStore.getState().groups.names
     const guestTasks = useTasksStore.getState().tasks
     const guestHabits = useHabitsStore.getState().habits
     const guestEntries = useHabitsStore.getState().entries
     const guestPlans = usePlansStore.getState().plans
-    if (guestTasks.length === 0 && guestHabits.length === 0 && guestPlans.length === 0) return true
+    if (guestGroups.length === 0 && guestTasks.length === 0 && guestHabits.length === 0 && guestPlans.length === 0) return true
 
     const choice = window.prompt(
       'Guest data found. Type MERGE to copy it to Google, KEEP to leave it separate, EXPORT to download it, or DISCARD to remove it.',
@@ -472,6 +475,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         guestPlans.map((plan) => ({ ...plan, synced: false })),
         targetPlans,
       )
+      if (guestGroups.length) {
+        const names = mergeGroupNames(loadGroups(targetOwner).names, guestGroups)
+        saveGroups(targetOwner, { names, pending: true })
+      }
       localStorage.setItem(accountStorageKey(targetOwner, 'tasks'), JSON.stringify(mergedTasks))
       localStorage.setItem(accountStorageKey(targetOwner, 'habits'), JSON.stringify(mergedHabits))
       localStorage.setItem(accountStorageKey(targetOwner, 'habitEntries'), JSON.stringify(mergedEntries))
@@ -508,6 +515,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(newUser)
         if (discardGuestAfterSwitchRef.current) {
           try {
+            localStorage.removeItem(accountStorageKey('guest:local', 'taskGroups'))
             localStorage.removeItem(accountStorageKey('guest:local', 'tasks'))
             localStorage.removeItem(accountStorageKey('guest:local', 'habits'))
             localStorage.removeItem(accountStorageKey('guest:local', 'habitEntries'))

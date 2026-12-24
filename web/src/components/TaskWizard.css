@@ -146,3 +146,7 @@
     background: #343444;
   }
 }
+
+#task-group-name {
+  min-width: 0;
+}

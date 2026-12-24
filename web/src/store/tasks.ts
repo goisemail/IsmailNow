@@ -1,3 +1,4 @@
+import { loadGroups, mergeGroupNames, saveGroups, type TaskGroups } from '../lib/taskGroups'
 import { create } from 'zustand'
 import { accountStorageKey } from '../lib/accountStorage'
 import {
@@ -17,6 +18,7 @@ export interface PendingTask {
   backgroundColor?: string
   startDate: string
   endDate?: string
+  groupName?: string
   createdAt: string
   updatedAt: string
   completedDate?: string
@@ -28,6 +30,8 @@ export interface PendingTask {
 interface TasksStore {
   ownerId: string | null
   tasks: PendingTask[]
+  groups: TaskGroups
+  createGroup: (name: string) => void
   loading: boolean
   error: string | null
   volatile: boolean
@@ -37,8 +41,8 @@ interface TasksStore {
   hasVolatileChanges: () => boolean
   retryPersistence: () => boolean
   fetchForDate: (date: string, getToken: TokenProvider | null) => Promise<void>
-  addTask: (title: string, startDate: string, endDate?: string) => Promise<string>
-  updateTask: (id: string, title: string, startDate: string, endDate?: string) => void
+  addTask: (title: string, startDate: string, endDate?: string, groupName?: string) => Promise<string>
+  updateTask: (id: string, title: string, startDate: string, endDate?: string, groupName?: string) => void
   markComplete: (id: string, date: string) => Promise<void>
   unmarkComplete: (id: string) => void
   deleteTask: (id: string, getToken?: TokenProvider | null) => Promise<void>
@@ -119,9 +123,10 @@ export const useTasksStore = create<TasksStore>((set, get) => {
   let syncGeneration = 0
   let activeRun: SyncRun | null = null
 
-  const persist = (ownerId: string, tasks: PendingTask[]): boolean => {
+  const persist = (ownerId: string, tasks: PendingTask[], groups = get().groups): boolean => {
     try {
       saveToStorage(ownerId, tasks)
+      saveGroups(ownerId, groups)
       return true
     } catch {
       return false
@@ -137,8 +142,12 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       const localHabits = useHabitsStore.getState().habits
       const localHabitEntries = useHabitsStore.getState().entries
       const localPlans = usePlansStore.getState().plans
+      const localGroups = get().groups
       const remote = await loadTasksFromDrive(getToken)
       const merged = mergeTasks(localSnapshot, remote.tasks).map((task) => ({ ...task, synced: true }))
+      const mergedGroups = mergeGroupNames(
+        remote.taskGroups ?? [], localGroups.names, merged.map(task => task.groupName ?? ''),
+      )
       const mergedHabits = mergeHabits(localHabits, remote.habits ?? []).map((habit) => ({
         ...habit,
         synced: true,
@@ -164,6 +173,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
           remote.contentFingerprint,
           true,
           remote.requiresCanonicalMigration ?? false,
+          mergedGroups,
         )
       } catch (error) {
         if (error instanceof DriveConflictError && attempt + 1 < MAX_CONFLICT_RETRIES) {
@@ -189,9 +199,12 @@ export const useTasksStore = create<TasksStore>((set, get) => {
         const changedDuringSync = Boolean(current && (!uploaded || current.updatedAt !== uploaded.updatedAt))
         return { ...task, synced: !changedDuringSync }
       })
-      const persisted = persist(ownerId, reconciled)
+      const names = mergeGroupNames(mergedGroups, get().groups.names)
+      const groups = { names, pending: names.length > mergedGroups.length }
+      const persisted = persist(ownerId, reconciled, groups)
       set({
         tasks: reconciled,
+        groups,
         volatile: !persisted,
         error: persisted ? null : 'Changes could not be saved in this browser.',
       })
@@ -224,7 +237,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       })
       usePlansStore.getState().applySyncResult(reconciledPlans)
 
-      return reconciled.some((task) => !task.synced) ||
+      return groups.pending || reconciled.some((task) => !task.synced) ||
         reconciledHabits.some((habit) => !habit.synced) ||
         reconciledEntries.some((entry) => !entry.synced) ||
         reconciledPlans.some((plan) => !plan.synced)
@@ -277,6 +290,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
   return {
     ownerId: null,
     tasks: [],
+    groups: { names: [], pending: false },
     loading: false,
     error: null,
     volatile: false,
@@ -285,9 +299,13 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       syncGeneration += 1
       activeRun = null
       try {
+        const tasks = loadFromStorage(ownerId).map(normalizeTask)
+        const groups = loadGroups(ownerId)
+        const names = mergeGroupNames(groups.names, tasks.map(task => task.groupName ?? ''))
         set({
           ownerId,
-          tasks: loadFromStorage(ownerId).map(normalizeTask),
+          tasks,
+          groups: { names, pending: groups.pending || names.length > groups.names.length },
           loading: false,
           error: null,
           volatile: false,
@@ -296,6 +314,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
         set({
           ownerId,
           tasks: [],
+          groups: { names: [], pending: false },
           loading: false,
           volatile: false,
           error: 'Saved tasks could not be loaded.',
@@ -306,10 +325,20 @@ export const useTasksStore = create<TasksStore>((set, get) => {
     clearMemory: () => {
       syncGeneration += 1
       activeRun = null
-      set({ ownerId: null, tasks: [], loading: false, error: null, volatile: false })
+      set({ ownerId: null, tasks: [], groups: { names: [], pending: false }, loading: false, error: null, volatile: false })
     },
 
-    hasPendingChanges: () => get().tasks.some((task) => !task.synced),
+    createGroup: (name) => {
+      const state = get()
+      if (!state.ownerId) return
+      const names = mergeGroupNames(state.groups.names, [name])
+      if (names.length === state.groups.names.length) return
+      const groups = { names, pending: true }
+      const persisted = persist(state.ownerId, state.tasks, groups)
+      set({ groups, volatile: !persisted, error: persisted ? null : 'Changes could not be saved in this browser.' })
+    },
+
+    hasPendingChanges: () => get().groups.pending || get().tasks.some((task) => !task.synced),
 
     hasVolatileChanges: () => get().volatile,
 
@@ -338,7 +367,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       }
     },
 
-    addTask: async (title, startDate, endDate) => {
+    addTask: async (title, startDate, endDate, groupName) => {
       const id = generateId()
       const now = new Date().toISOString()
       const task: PendingTask = {
@@ -347,6 +376,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
         backgroundColor: pickTaskColor(id),
         startDate,
         endDate,
+        groupName,
         createdAt: now,
         updatedAt: now,
         synced: false,
@@ -355,12 +385,12 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       return id
     },
 
-    updateTask: (id, title, startDate, endDate) => {
+    updateTask: (id, title, startDate, endDate, groupName) => {
       const cleanTitle = title.trim()
       if (!cleanTitle) return
       updateLocal((tasks) => tasks.map((task) =>
         task.id === id
-          ? { ...task, title: cleanTitle, startDate, endDate, updatedAt: new Date().toISOString(), synced: false }
+          ? { ...task, title: cleanTitle, startDate, endDate, groupName, updatedAt: new Date().toISOString(), synced: false }
           : task,
       ))
     },
@@ -439,8 +469,10 @@ export const useTasksStore = create<TasksStore>((set, get) => {
         const entries = restored.habitEntries.map((entry) => ({ ...entry, synced: true }))
       const ownerId = get().ownerId
       if (!ownerId) throw new Error('No active account.')
-      const persisted = persist(ownerId, tasks)
+      const groups = { names: restored.taskGroups, pending: false }
+      const persisted = persist(ownerId, tasks, groups)
       set({
+        groups,
         tasks,
         loading: false,
         volatile: !persisted,

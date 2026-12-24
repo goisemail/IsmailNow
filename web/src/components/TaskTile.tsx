@@ -31,6 +31,7 @@ export default function TaskTile({ task, today, completed, showStart, testId, ch
         <span className={'task-title' + (completed ? ' completed' : '')}>
           {task.title}
           {!task.synced && <span className="task-offline-badge" title="Pending sync">●</span>}
+          {task.groupName && <span className="task-group-badge">{task.groupName}</span>}
         </span>
         {(showStart || endDate) && (
           <div className="task-dates">
