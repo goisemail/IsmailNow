@@ -229,6 +229,7 @@ describe('Drive repository', () => {
       id: 'task-1',
       title: 'Task',
       startDate: '2026-07-28',
+      endDate: '2026-08-01',
       createdAt: '2026-07-28T00:00:00.000Z',
       updatedAt: '2026-07-28T00:00:00.000Z',
       synced: true,

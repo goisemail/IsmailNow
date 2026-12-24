@@ -164,6 +164,10 @@ function parseTasks(candidates: unknown[]): PendingTask[] {
       : fallbackId(`${title}|${startDate}|${createdAt}|${index}`)
     if (ids.has(id)) throw new DriveDataError(`The Drive sync file contains duplicate task ID ${id}.`)
     ids.add(id)
+    const endDate = validDate(raw.endDate)
+    if (raw.endDate != null && (!endDate || endDate < startDate)) {
+      throw new DriveDataError(`Task ${index + 1} has an invalid end date.`)
+    }
     const completedValue = raw.completedDate ?? raw.completedAt ?? raw.doneDate
     const completedDate = completedValue === undefined ? undefined : validDate(completedValue)
     if (completedValue !== undefined && !completedDate) {
@@ -179,6 +183,7 @@ function parseTasks(candidates: unknown[]): PendingTask[] {
       updatedAt,
       synced: true,
       ...(typeof raw.backgroundColor === 'string' ? { backgroundColor: raw.backgroundColor } : {}),
+      ...(endDate ? { endDate } : {}),
       ...(completedDate ? { completedDate } : {}),
       ...(raw.isDeleted === true ? { isDeleted: true } : {}),
       ...(deletedAt ? { deletedAt } : {}),
@@ -395,6 +400,7 @@ function canonicalData(tasks: PendingTask[], habits: Habit[], habitEntries: Habi
         title: task.title,
         backgroundColor: task.backgroundColor ?? null,
         startDate: task.startDate,
+        endDate: task.endDate ?? null,
         createdAt: task.createdAt,
         updatedAt: task.updatedAt,
         completedDate: task.completedDate ?? null,

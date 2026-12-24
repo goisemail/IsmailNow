@@ -1,3 +1,5 @@
+.task-section-heading { color: #59636d; }
+
 .tasks-page {
   padding-bottom: 1rem;
 }
@@ -46,12 +48,6 @@
   vertical-align: middle;
 }
 
-.task-date {
-  font-size: 12px;
-  color: #6c757d;
-  flex-shrink: 0;
-}
-
 .task-toggle {
   width: 34px;
   height: 34px;
@@ -68,7 +64,12 @@
   flex-shrink: 0;
 }
 
-.task-toggle:hover {
+.task-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.task-toggle:enabled:hover {
   background: #dee2e6;
 }
 
@@ -172,6 +173,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  .task-section-heading { color: #ced4da; }
   .task-list {
     background: #2b3035;
     border-color: #495057;
@@ -205,10 +207,6 @@
 
   .task-title {
     font-size: 14px;
-  }
-
-  .task-date {
-    display: none;
   }
 
 }
