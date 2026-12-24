@@ -1,5 +1,6 @@
+import { taskSections } from '../utils/taskSections'
 import { useEffect, useRef, useState } from 'react'
-import { useTasksStore, taskVisibleOnDate, PendingTask } from '../store/tasks'
+import { useTasksStore, PendingTask } from '../store/tasks'
 import { useAuth } from '../contexts/AuthContext'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import TaskTile from '../components/TaskTile'
@@ -29,7 +30,6 @@ export default function Tasks({ today }: { today: string }) {
   }
 
   const active = tasks.filter(task => !task.isDeleted && !task.completedDate)
-  const pending = active.filter(task => taskVisibleOnDate(task, today))
   const upcoming = active.filter(task => task.startDate > today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
   const completed = tasks
@@ -85,7 +85,7 @@ export default function Tasks({ today }: { today: string }) {
       ) : (
         <>
           {[
-            { label: 'Pending', items: pending },
+            ...taskSections(active, today, today),
             { label: 'Upcoming', items: upcoming },
           ].map(({ label, items }) => items.length > 0 && (
             <section key={label} className="mb-4">

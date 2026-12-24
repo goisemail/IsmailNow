@@ -1,3 +1,4 @@
+import { taskSections } from '../utils/taskSections'
 import HabitStepper from '../components/HabitStepper'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
@@ -148,6 +149,7 @@ export default function Dashboard({ selectedDate, today = todayLocal() }: Dashbo
 
   // Apply the date-range visibility rule
   const tasksForDate = tasks.filter((t) => taskVisibleOnDate(t, selectedDate))
+  const pending = tasksForDate.filter(task => task.completedDate !== selectedDate)
   const completedTasks = tasksForDate.filter((t) => t.completedDate === selectedDate)
 
   return (
@@ -192,29 +194,38 @@ export default function Dashboard({ selectedDate, today = todayLocal() }: Dashbo
         </div>
 
         {tasksForDate.length === 0 ? (
-          <div className="text-muted">No tasks for this date</div>
+          <div className="task-section-heading">No tasks for this date</div>
         ) : (
-          <div className="task-list">
-            {tasksForDate.map((task) => {
-              const isCompleted = task.completedDate === selectedDate
-              return (
-                <TaskTile key={task.id} task={task} today={today}
-                  completed={isCompleted} testId={'task-' + task.id}>
-                  <button
-                    className={'task-toggle' + (isCompleted ? ' done' : '')}
-                    disabled={!isCompleted && task.startDate > today}
-                    onClick={() => handleToggle(task.id, isCompleted)}
-                    aria-label={task.title + (isCompleted ? ' done' : ' pending')}
-                  >
-                    {isCompleted && '✓'}
-                  </button>
-                </TaskTile>
-              )
-            })}
-          </div>
+          [
+            ...taskSections(pending, selectedDate, today),
+            { label: 'Completed', items: completedTasks },
+          ].map(({ label, items }) => items.length > 0 && (
+            <section key={label} className="mb-3">
+              <h3 className="h6 task-section-heading mb-2">{label} ({items.length})</h3>
+              <div className="task-list">
+                {items.map((task) => {
+                  const isCompleted = task.completedDate === selectedDate
+                  return (
+                    <TaskTile key={task.id} task={task} today={today}
+                      showStart={!isCompleted && task.startDate < selectedDate}
+                      completed={isCompleted} testId={'task-' + task.id}>
+                      <button
+                        className={'task-toggle' + (isCompleted ? ' done' : '')}
+                        disabled={!isCompleted && task.startDate > today}
+                        onClick={() => handleToggle(task.id, isCompleted)}
+                        aria-label={task.title + (isCompleted ? ' done' : ' pending')}
+                      >
+                        {isCompleted && '✓'}
+                      </button>
+                    </TaskTile>
+                  )
+                })}
+              </div>
+            </section>
+          ))
         )}
 
-        <div className="mt-2 small text-muted">
+        <div className="mt-2 small task-section-heading">
           {completedTasks.length} of {tasksForDate.length} completed
         </div>
       </div>
