@@ -1,3 +1,4 @@
+import WizardProgress from './WizardProgress'
 import { useEffect, useRef, useState } from 'react'
 import { todayLocal, type Habit, type HabitDraft, type HabitEvaluation } from '../store/habits'
 import './TaskWizard.css'
@@ -90,9 +91,7 @@ export default function HabitWizard({ open, onClose, onSave, initialHabit, title
   return (
     <div className="task-wizard-overlay" onClick={(event) => event.target === event.currentTarget && onClose()} role="dialog" aria-modal="true">
       <div className="task-wizard-card habit-wizard-card">
-        <div className="habit-wizard-progress" aria-label={`Step ${step + 1} of 5`}>
-          {STEP_TITLES.map((label, index) => <span key={label} className={index <= step ? 'active' : ''} />)}
-        </div>
+        <WizardProgress current={step + 1} total={STEP_TITLES.length} />
         <h2 className="task-wizard-title">{title ?? (initialHabit ? 'Edit Habit' : 'Add Habit')}</h2>
         <p className="habit-wizard-step-title">{STEP_TITLES[step]}</p>
 

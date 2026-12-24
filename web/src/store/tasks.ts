@@ -16,6 +16,7 @@ export interface PendingTask {
   title: string
   backgroundColor?: string
   startDate: string
+  endDate?: string
   createdAt: string
   updatedAt: string
   completedDate?: string
@@ -36,8 +37,8 @@ interface TasksStore {
   hasVolatileChanges: () => boolean
   retryPersistence: () => boolean
   fetchForDate: (date: string, getToken: TokenProvider | null) => Promise<void>
-  addTask: (title: string, startDate: string) => Promise<string>
-  updateTaskTitle: (id: string, title: string) => void
+  addTask: (title: string, startDate: string, endDate?: string) => Promise<string>
+  updateTask: (id: string, title: string, startDate: string, endDate?: string) => void
   markComplete: (id: string, date: string) => Promise<void>
   unmarkComplete: (id: string) => void
   deleteTask: (id: string, getToken?: TokenProvider | null) => Promise<void>
@@ -337,7 +338,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       }
     },
 
-    addTask: async (title, startDate) => {
+    addTask: async (title, startDate, endDate) => {
       const id = generateId()
       const now = new Date().toISOString()
       const task: PendingTask = {
@@ -345,6 +346,7 @@ export const useTasksStore = create<TasksStore>((set, get) => {
         title,
         backgroundColor: pickTaskColor(id),
         startDate,
+        endDate,
         createdAt: now,
         updatedAt: now,
         synced: false,
@@ -353,12 +355,12 @@ export const useTasksStore = create<TasksStore>((set, get) => {
       return id
     },
 
-    updateTaskTitle: (id, title) => {
+    updateTask: (id, title, startDate, endDate) => {
       const cleanTitle = title.trim()
       if (!cleanTitle) return
       updateLocal((tasks) => tasks.map((task) =>
         task.id === id
-          ? { ...task, title: cleanTitle, updatedAt: new Date().toISOString(), synced: false }
+          ? { ...task, title: cleanTitle, startDate, endDate, updatedAt: new Date().toISOString(), synced: false }
           : task,
       ))
     },

@@ -18,6 +18,9 @@
 
 /* Centred rectangle card */
 .task-wizard-card {
+  max-height: 100%;
+  overflow-y: auto;
+  color: #495057;
   background: #ffffff;
   border-radius: 16px;
   padding: 28px 24px 24px;
@@ -111,6 +114,8 @@
 /* Dark mode */
 @media (prefers-color-scheme: dark) {
   .task-wizard-card {
+    color: #adb5bd;
+    color-scheme: dark;
     background: #1e1e2e;
   }
 

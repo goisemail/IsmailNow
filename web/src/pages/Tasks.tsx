@@ -2,21 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { useTasksStore, taskVisibleOnDate, PendingTask } from '../store/tasks'
 import { useAuth } from '../contexts/AuthContext'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { formatDate } from '../utils/date'
-import { getContrastingAccentColor } from '../utils/color'
+import TaskTile from '../components/TaskTile'
 import TaskWizard from '../components/TaskWizard'
 import './Tasks.css'
 
-export default function Tasks() {
+export default function Tasks({ today }: { today: string }) {
   const tasks = useTasksStore((state) => state.tasks)
   const addTask = useTasksStore((state) => state.addTask)
-  const updateTaskTitle = useTasksStore((state) => state.updateTaskTitle)
+  const updateTask = useTasksStore((state) => state.updateTask)
   const markComplete = useTasksStore((state) => state.markComplete)
   const unmarkComplete = useTasksStore((state) => state.unmarkComplete)
   const deleteTask = useTasksStore((state) => state.deleteTask)
   const { canSync, getAccessToken } = useAuth()
-
-  const today = formatDate(new Date())
 
   const [taskWizardOpen, setTaskWizardOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<PendingTask | null>(null)
@@ -31,7 +28,10 @@ export default function Tasks() {
     }
   }
 
-  const pending = tasks.filter((t) => taskVisibleOnDate(t, today))
+  const active = tasks.filter(task => !task.isDeleted && !task.completedDate)
+  const pending = active.filter(task => taskVisibleOnDate(task, today))
+  const upcoming = active.filter(task => task.startDate > today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
   const completed = tasks
     .filter((t) => !!t.completedDate && !t.isDeleted)
     .sort((a, b) => {
@@ -63,13 +63,13 @@ export default function Tasks() {
     setEditingTask(null)
   }
 
-  const handleSaveTask = async (taskName: string) => {
+  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string) => {
     if (editingTask) {
-      updateTaskTitle(editingTask.id, taskName)
+      updateTask(editingTask.id, taskName, startDate, endDate)
       return
     }
 
-    await addTask(taskName, today)
+    await addTask(taskName, startDate, endDate)
   }
 
   return (
@@ -78,17 +78,20 @@ export default function Tasks() {
         <h1 className="h3 mb-0">Tasks</h1>
       </div>
 
-      {pending.length === 0 && completed.length === 0 ? (
+      {active.length === 0 && completed.length === 0 ? (
         <div className="alert alert-info">
           No tasks yet. Tap <strong>Add Task</strong> to create your first one!
         </div>
       ) : (
         <>
-          {pending.length > 0 && (
-            <section className="mb-4">
-              <h2 className="h6 text-muted mb-2">Pending ({pending.length})</h2>
+          {[
+            { label: 'Pending', items: pending },
+            { label: 'Upcoming', items: upcoming },
+          ].map(({ label, items }) => items.length > 0 && (
+            <section key={label} className="mb-4">
+              <h2 className="h6 task-section-heading mb-2">{label} ({items.length})</h2>
               <div className="task-list">
-                {pending.map((task) => (
+                {items.map((task) => (
                   <TaskRow
                     key={task.id}
                     task={task}
@@ -100,11 +103,11 @@ export default function Tasks() {
                 ))}
               </div>
             </section>
-          )}
+          ))}
 
           {completed.length > 0 && (
             <section>
-              <h2 className="h6 text-muted mb-2">Completed ({completed.length})</h2>
+              <h2 className="h6 task-section-heading mb-2">Completed ({completed.length})</h2>
               <div className="task-list">
                 {completedToShow.map((task) => (
                   <TaskRow
@@ -144,14 +147,14 @@ export default function Tasks() {
         <Plus size={34} />
       </button>
 
-      <TaskWizard
-        open={taskWizardOpen}
-        onClose={handleCloseTaskWizard}
-        onSave={handleSaveTask}
-        initialName={editingTask?.title ?? ''}
-        title={editingTask ? 'Edit Task' : 'Add Task'}
-        submitLabel={editingTask ? 'Save' : 'OK'}
-      />
+      {taskWizardOpen && (
+        <TaskWizard
+          today={today}
+          task={editingTask}
+          onClose={handleCloseTaskWizard}
+          onSave={handleSaveTask}
+        />
+      )}
     </div>
   )
 }
@@ -165,27 +168,15 @@ interface TaskRowProps {
   canEdit?: boolean
 }
 
-function TaskRow({ task, onToggle, onEdit, onDelete, canEdit = true }: TaskRowProps) {
+function TaskRow({ task, today, onToggle, onEdit, onDelete, canEdit = true }: TaskRowProps) {
   const isDone = !!task.completedDate
 
   return (
-    <div
-      className="task-row"
-      data-testid={`task-row-${task.id}`}
-    >
-      <span className="task-color-bar" style={{ backgroundColor: getContrastingAccentColor(task.backgroundColor) }} aria-hidden="true" />
-      <span
-        className={'task-title' + (isDone ? ' completed' : '')}
-      >
-        {task.title}
-        {!task.synced && (
-          <span className="task-offline-badge" title="Pending sync">●</span>
-        )}
-      </span>
-      <span className="task-date">{task.startDate}</span>
+    <TaskTile task={task} today={today} completed={isDone} showStart testId={`task-row-${task.id}`}>
       <button
         className={'task-toggle' + (isDone ? ' done' : '')}
         type="button"
+        disabled={!isDone && task.startDate > today}
         onClick={onToggle}
         aria-label={task.title + (isDone ? ' done' : ' pending')}
       >
@@ -218,6 +209,6 @@ function TaskRow({ task, onToggle, onEdit, onDelete, canEdit = true }: TaskRowPr
       >
         <Trash2 size={14} />
       </button>
-    </div>
+    </TaskTile>
   )
 }

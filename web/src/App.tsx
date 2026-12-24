@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useHabitsStore } from './store/habits'
 import { useTasksStore } from './store/tasks'
@@ -16,7 +16,7 @@ import History from './pages/History'
 import Planner from './pages/Planner'
 import Settings from './pages/Settings'
 import Login from './pages/Login'
-import { formatDate } from './utils/date'
+import { useToday } from './hooks/useToday'
 import './App.css'
 
 // ─── Protected route wrapper ──────────────────────────────────────────────────
@@ -52,7 +52,14 @@ function AppContent() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
-  const [selectedDate, setSelectedDate] = useState(formatDate(new Date()))
+  const today = useToday()
+  const previousDay = useRef(today)
+  const [selectedDate, setSelectedDate] = useState(today)
+  useEffect(() => {
+    const yesterday = previousDay.current
+    previousDay.current = today
+    setSelectedDate(date => date === yesterday ? today : date)
+  }, [today])
   const [weekOffset, setWeekOffset] = useState(0)
   const location = useLocation()
   const navigate = useNavigate()
@@ -175,12 +182,12 @@ function AppContent() {
             path="/"
             element={
               <RequireAuth>
-                <Dashboard selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
+                <Dashboard today={today} selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
               </RequireAuth>
             }
           />
           <Route path="/habits" element={<RequireAuth><Habits /></RequireAuth>} />
-          <Route path="/tasks" element={<RequireAuth><Tasks /></RequireAuth>} />
+          <Route path="/tasks" element={<RequireAuth><Tasks today={today} /></RequireAuth>} />
           <Route path="/habit/new" element={<RequireAuth><HabitEditor /></RequireAuth>} />
           <Route path="/habit/:id" element={<RequireAuth><HabitDetails /></RequireAuth>} />
           <Route path="/habit/:id/edit" element={<RequireAuth><HabitEditor /></RequireAuth>} />

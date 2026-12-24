@@ -1,0 +1,23 @@
+.wizard-progress {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.wizard-progress span {
+  height: 4px;
+  border-radius: 999px;
+  background: #dee2e6;
+}
+
+.wizard-progress span.active {
+  background: #e72372;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wizard-progress span:not(.active) {
+    background: #495057;
+  }
+}

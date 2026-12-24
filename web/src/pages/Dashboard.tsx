@@ -18,7 +18,7 @@ import QuickAddSheet from '../components/QuickAddSheet'
 import HabitWizard from '../components/HabitWizard'
 import TaskWizard from '../components/TaskWizard'
 import HabitStateControl from '../components/HabitStateControl'
-import { getContrastingAccentColor } from '../utils/color'
+import TaskTile from '../components/TaskTile'
 
 interface WeekDay {
   key: string
@@ -27,6 +27,7 @@ interface WeekDay {
 }
 
 interface DashboardProps {
+  today?: string
   selectedDate: string
   setSelectedDate: Dispatch<SetStateAction<string>>
 }
@@ -99,7 +100,7 @@ export function DashboardWeekNavigator({
   )
 }
 
-export default function Dashboard({ selectedDate }: DashboardProps) {
+export default function Dashboard({ selectedDate, today = todayLocal() }: DashboardProps) {
   const storedHabits = useHabitsStore((state) => state.habits)
   const entries = useHabitsStore((state) => state.entries)
   const habits = storedHabits.filter((habit) => habitIsDueOnDate(habit, selectedDate))
@@ -133,8 +134,8 @@ export default function Dashboard({ selectedDate }: DashboardProps) {
     setTaskWizardOpen(true)
   }
 
-  const handleSaveTask = async (taskName: string) => {
-    await addTask(taskName, selectedDate)
+  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string) => {
+    await addTask(taskName, startDate, endDate)
   }
 
   const handleToggle = (taskId: string, isCompleted: boolean) => {
@@ -197,28 +198,17 @@ export default function Dashboard({ selectedDate }: DashboardProps) {
             {tasksForDate.map((task) => {
               const isCompleted = task.completedDate === selectedDate
               return (
-                <div
-                  key={task.id}
-                  className="task-row"
-                  data-testid={'task-' + task.id}
-                >
-                  <span className="task-color-bar" style={{ backgroundColor: getContrastingAccentColor(task.backgroundColor) }} aria-hidden="true" />
-                  <span
-                    className={'task-title' + (isCompleted ? ' completed' : '')}
-                  >
-                    {task.title}
-                    {!task.synced && (
-                      <span className="task-offline-badge" title="Pending sync">●</span>
-                    )}
-                  </span>
+                <TaskTile key={task.id} task={task} today={today}
+                  completed={isCompleted} testId={'task-' + task.id}>
                   <button
                     className={'task-toggle' + (isCompleted ? ' done' : '')}
+                    disabled={!isCompleted && task.startDate > today}
                     onClick={() => handleToggle(task.id, isCompleted)}
                     aria-label={task.title + (isCompleted ? ' done' : ' pending')}
                   >
                     {isCompleted && '✓'}
                   </button>
-                </div>
+                </TaskTile>
               )
             })}
           </div>
@@ -247,11 +237,13 @@ export default function Dashboard({ selectedDate }: DashboardProps) {
         onSelectPriority={handleQuickAddPriority}
       />
 
-      <TaskWizard
-        open={taskWizardOpen}
-        onClose={() => setTaskWizardOpen(false)}
-        onSave={handleSaveTask}
-      />
+      {taskWizardOpen && (
+        <TaskWizard
+          today={today}
+          onClose={() => setTaskWizardOpen(false)}
+          onSave={handleSaveTask}
+        />
+      )}
       <HabitWizard
         open={habitWizardOpen}
         onClose={() => setHabitWizardOpen(false)}
