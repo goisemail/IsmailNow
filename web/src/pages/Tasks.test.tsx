@@ -108,7 +108,7 @@ it('creates and selects a group, prevents duplicates and lets Default ungroup a 
   expect(useTasksStore.getState().groups.names).toEqual(['Office'])
 })
 
-it('filters every section, resets pagination and preselects the group for new tasks', async () => {
+it('filters every section, resets pagination and keeps new tasks ungrouped', async () => {
   const store = useTasksStore.getState()
   store.createGroup('Office')
   store.createGroup('Empty')
@@ -142,10 +142,12 @@ it('filters every section, resets pagination and preselects the group for new ta
   click('Add task')
   fill(/Task name/, 'First')
   click('Next')
-  expect(screen.getByLabelText(/Group \(optional\)/)).toHaveDisplayValue('Empty')
+  expect(screen.getByLabelText(/Group \(optional\)/)).toHaveDisplayValue('Default (No group)')
   click('Create Task')
-  await screen.findByLabelText('First pending')
+  expect(screen.queryByLabelText('First pending')).toBeNull()
   expect(filter).toHaveDisplayValue('Empty')
+  fill(/^Group$/, 'ungrouped')
+  await screen.findByLabelText('First pending')
   fill(/^Group$/, 'all')
   expect(screen.getByText('Today (3)')).toBeInTheDocument()
 })

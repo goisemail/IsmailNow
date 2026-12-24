@@ -176,7 +176,6 @@ export default function Tasks({ today }: { today: string }) {
         <TaskWizard
           today={today}
           task={editingTask}
-          initialGroup={selectedGroup}
           onClose={handleCloseTaskWizard}
           onSave={handleSaveTask}
         />

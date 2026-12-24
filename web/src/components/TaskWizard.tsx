@@ -7,19 +7,18 @@ import './TaskWizard.css'
 interface TaskWizardProps {
   today: string
   task?: PendingTask | null
-  initialGroup?: string
   onClose: () => void
   onSave: (name: string, startDate: string, endDate?: string, groupName?: string) => Promise<void>
 }
 
-export default function TaskWizard({ today, task, initialGroup, onClose, onSave }: TaskWizardProps) {
+export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardProps) {
   const [name, setName] = useState(task?.title ?? '')
   const [details, setDetails] = useState(false)
   const [start, setStart] = useState(task?.startDate)
   const [end, setEnd] = useState(task?.endDate ?? '')
   const groups = useTasksStore(state => state.groups.names)
   const createGroup = useTasksStore(state => state.createGroup)
-  const [group, setGroup] = useState((task ? task.groupName : initialGroup) ?? '')
+  const [group, setGroup] = useState(task?.groupName ?? '')
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
   const selected = groups.find(item => groupKey(item) === groupKey(group)) ?? ''
