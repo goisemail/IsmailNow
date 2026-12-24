@@ -162,7 +162,7 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 58px;
+  min-height: 59px;
   gap: 12px;
   padding: 10px 14px 10px 18px;
   overflow: hidden;
@@ -173,7 +173,7 @@ body {
 
 .habit-home-row:last-child,
 .habit-manage-row:last-child {
-  border-bottom: 0;
+  border-bottom-color: transparent;
 }
 
 .habit-home-copy {
@@ -194,6 +194,11 @@ body {
   font-size: 12px;
 }
 
+.habit-home-status {
+  min-width: 6em;
+  text-align: right;
+}
+
 .habit-home-meta strong {
   min-width: 38px;
   color: #343a40;
@@ -204,10 +209,11 @@ body {
 /* Management rows follow the reference app: tap the body for statistics. */
 .habit-manage-row {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   min-height: 82px;
-  gap: 12px;
+  gap: 4px 8px;
   padding: 12px 14px 12px 18px;
   overflow: hidden;
   color: #212529;
@@ -220,9 +226,9 @@ body {
   background: #f8f9fa;
 }
 
-.habit-manage-main {
-  min-width: 0;
-  flex: 1;
+.habit-manage-main,
+.habit-row-actions {
+  display: contents;
 }
 
 .habit-manage-heading,
@@ -232,16 +238,13 @@ body {
 }
 
 .habit-manage-heading {
+  min-height: 38px;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 9px;
+  gap: clamp(4px, 2vw, 12px);
 }
 
-.habit-manage-title-wrap {
+.habit-row-actions > span {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .habit-stat-hint {
@@ -269,7 +272,8 @@ body {
 }
 
 .habit-manage-metrics {
-  gap: 16px;
+  grid-area: 2 / 1 / 3 / -1;
+  gap: clamp(6px, 2vw, 16px);
   color: #6c757d;
   font-size: 11px;
 }
@@ -322,29 +326,41 @@ body {
 @media (max-width: 576px) {
   .habit-home-row,
   .habit-manage-row {
-    gap: 8px;
     padding-right: 10px;
   }
 
-  .habit-home-meta {
-    gap: 6px;
+  .habit-home-row,
+  .habit-home-copy,
+  .habit-home-meta,
+  .habit-manage-row {
+    gap: clamp(4px, 1.5vw, 8px);
+  }
+
+  .habit-home-status {
+    display: none;
+  }
+
+  .habit-manage-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .habit-manage-heading {
+    grid-column: span 2;
   }
 
   .habit-manage-metrics {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    grid-column: 1;
+    flex-wrap: wrap;
+    row-gap: 2px;
   }
 
-  .habit-row-actions {
-    display: grid;
-    grid-template-columns: repeat(2, 31px);
+  .habit-stat-hint {
+    flex-basis: 100%;
   }
 
-  .habit-row-actions .habit-counter-action,
-  .habit-row-actions > span {
-    grid-row: span 2;
-    align-self: center;
+  .habit-counter {
+    min-width: 0;
+    font-size: clamp(15px, 4.5vw, 22px);
   }
 }
 
@@ -488,12 +504,6 @@ body {
   background: var(--habit-color, #e72372);
 }
 
-.habit-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .habit-action-btn {
   border: 1px solid #adb5bd;
   color: #495057;
@@ -555,10 +565,6 @@ body {
     align-items: flex-start;
   }
 
-  .habit-row-actions {
-    gap: 5px;
-  }
-
   .habit-log-toggle,
   .habit-action-btn {
     width: 31px;
@@ -576,8 +582,8 @@ body {
 .habit-stepper button {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 36px;
+  width: clamp(26px, min(8vw, 26px + 1vw), 38px);
+  height: clamp(26px, 24px + 1vw, 36px);
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -596,29 +602,15 @@ body {
   .habit-stepper { color: #f8f9fa; border-color: #59636d; }
 }
 
-@media (max-width: 576px) {
-  .habit-home-copy:has(.habit-stepper) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-  .habit-home-copy .habit-item-title { max-width: 100%; }
-  .habit-home-meta:has(.habit-stepper) { flex-wrap: wrap; }
+.habit-stepper svg {
+  width: clamp(13px, 12px + 0.5vw, 17px);
+  height: auto;
 }
 
 .habit-count-controls {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(4px, 1.5vw, 8px);
   flex-shrink: 0;
-}
-
-@media (max-width: 576px) {
-  .habit-manage-heading:has(.habit-stepper) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  .habit-manage-title-wrap { max-width: 100%; }
+  white-space: nowrap;
 }
