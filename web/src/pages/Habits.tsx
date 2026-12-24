@@ -190,13 +190,10 @@ function HabitRow({ habit, entry, pendingSync, displayState, due, finished, stat
       <span className="habit-color-bar" style={{ backgroundColor: habit.color }} aria-hidden="true" />
       <div className="habit-manage-main">
         <div className="habit-manage-heading">
-          <div className="habit-manage-title-wrap">
-            <span className="habit-item-title">
-              {habit.name}
-              {pendingSync && <span className="habit-pending-dot" title="Pending sync">●</span>}
-            </span>
-            <span className="habit-stat-hint"><BarChart3 size={13} /> View statistics</span>
-          </div>
+          <span className="habit-item-title">
+            {habit.name}
+            {pendingSync && <span className="habit-pending-dot" title="Pending sync">●</span>}
+          </span>
           <span className="habit-count-controls">
             {!finished && habit.evaluation.type === 'counter' && (
               <HabitStepper name={habit.name} count={count} locked={!due}
@@ -206,6 +203,7 @@ function HabitRow({ habit, entry, pendingSync, displayState, due, finished, stat
           </span>
         </div>
         <div className="habit-manage-metrics">
+          <span className="habit-stat-hint"><BarChart3 size={13} /> View statistics</span>
           <span>🔥 <strong>{stats.currentStreak}</strong> streak</span>
           <span>✓ <strong>{stats.successRate}%</strong> success</span>
         </div>

@@ -292,7 +292,7 @@ function HabitCard({ habit, entry, pendingSync, displayState, locked, onDecrease
               onDecrease={onDecrease} onIncrease={onAdvance} />
           )}
           <strong aria-live="polite">{count}/{target}</strong>
-          <span>{displayState}</span>
+          <span className="habit-home-status">{displayState}</span>
         </span>
       </div>
       <HabitStateControl
