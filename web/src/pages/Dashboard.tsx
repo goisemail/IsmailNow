@@ -134,8 +134,8 @@ export default function Dashboard({ selectedDate, today = todayLocal() }: Dashbo
     setTaskWizardOpen(true)
   }
 
-  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string) => {
-    await addTask(taskName, startDate, endDate)
+  const handleSaveTask = async (taskName: string, startDate: string, endDate?: string, groupName?: string) => {
+    await addTask(taskName, startDate, endDate, groupName)
   }
 
   const handleToggle = (taskId: string, isCompleted: boolean) => {

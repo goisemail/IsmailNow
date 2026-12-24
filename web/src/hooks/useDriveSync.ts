@@ -26,20 +26,22 @@ export function useDriveSync(): void {
   const hasPendingTaskChanges = useTasksStore((state) => state.hasPendingChanges)
   const hasPendingHabitChanges = useHabitsStore((state) => state.hasPendingChanges)
   const hasPendingPlanChanges = usePlansStore((state) => state.hasPendingChanges)
+  const groups = useTasksStore(state => state.groups)
   const tasks = useTasksStore((state) => state.tasks)
   const habits = useHabitsStore((state) => state.habits)
   const habitEntries = useHabitsStore((state) => state.entries)
   const plans = usePlansStore((state) => state.plans)
   const { canSync, getAccessToken, hasUsableAccessToken, reauthRequired } = useAuth()
   const isOnline = useOnlineStatus()
-  const previousRecordsRef = useRef({ tasks, habits, habitEntries, plans })
+  const previousRecordsRef = useRef({ tasks, groups, habits, habitEntries, plans })
 
   // Upload local mutations promptly without ever initiating OAuth in the background.
   useEffect(() => {
     const previous = previousRecordsRef.current
-    previousRecordsRef.current = { tasks, habits, habitEntries, plans }
+    previousRecordsRef.current = { tasks, groups, habits, habitEntries, plans }
     if (
       previous.tasks === tasks &&
+      previous.groups === groups &&
       previous.habits === habits &&
       previous.habitEntries === habitEntries &&
       previous.plans === plans
@@ -60,7 +62,7 @@ export function useDriveSync(): void {
     }, MUTATION_SYNC_DELAY_MS)
 
     return () => window.clearTimeout(timeoutId)
-  }, [canSync, flushToDrive, getAccessToken, habitEntries, habits, hasPendingHabitChanges, hasPendingPlanChanges, hasPendingTaskChanges, hasUsableAccessToken, plans, reauthRequired, tasks])
+  }, [canSync, flushToDrive, getAccessToken, habitEntries, habits, hasPendingHabitChanges, hasPendingPlanChanges, hasPendingTaskChanges, hasUsableAccessToken, plans, reauthRequired, tasks, groups])
 
   // ── Periodic flush + event listeners ────────────────────────────────────────
   useEffect(() => {

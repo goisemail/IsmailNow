@@ -230,6 +230,7 @@ describe('Drive repository', () => {
       title: 'Task',
       startDate: '2026-07-28',
       endDate: '2026-08-01',
+      groupName: 'Office',
       createdAt: '2026-07-28T00:00:00.000Z',
       updatedAt: '2026-07-28T00:00:00.000Z',
       synced: true,
@@ -280,6 +281,7 @@ describe('Drive repository', () => {
       .mockResolvedValueOnce(jsonResponse({ id: 'file-1', version: '2' }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
         schemaVersion: 4,
+        taskGroups: ['Office'],
         tasks: [{ ...task, synced: undefined }],
         habits: [{ ...habit, synced: undefined }],
         habitEntries: [{ ...habitEntry, synced: undefined }],
@@ -299,6 +301,8 @@ describe('Drive repository', () => {
     expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ 'If-Match': 'one' })
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({
       schemaVersion: 4,
+      tasks: [{ groupName: 'Office' }],
+      taskGroups: ['Office'],
       habits: [{ id: 'habit-1', name: 'Read' }],
       habitEntries: [{ id: 'habit-1:2026-07-28', state: 'completed' }],
       plans: [{ id: 'plan-1', title: 'Deep work', startTime: '09:00', repeatDays: [1, 5], linkedTaskIds: ['task-1', 'task-2'] }],

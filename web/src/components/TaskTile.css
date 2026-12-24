@@ -41,3 +41,23 @@
 @keyframes task-deadline-pulse {
   50% { background-color: var(--task-pulse-color); }
 }
+
+.task-group-badge {
+  display: inline-block;
+  max-width: calc(100% - 0.4em);
+  margin-inline-start: 0.4em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fce6ef;
+  color: #982052;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+@media (prefers-color-scheme: dark) {
+  .task-group-badge {
+    background: #49253a;
+    color: #ffc2de;
+  }
+}

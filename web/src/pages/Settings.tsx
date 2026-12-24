@@ -33,7 +33,7 @@ export default function Settings() {
   }, [canSync, getAccessToken, hasUsableAccessToken, reauthRequired])
 
   const handleExport = () => {
-    const json = buildBackupJson(allHabits, habitEntries, tasks)
+    const json = buildBackupJson(allHabits, habitEntries, tasks, new Date(), useTasksStore.getState().groups.names)
     const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')

@@ -1,13 +1,14 @@
 import WizardProgress from './WizardProgress'
 import { useState } from 'react'
-import type { PendingTask } from '../store/tasks'
+import { groupKey } from '../lib/taskGroups'
+import { useTasksStore, type PendingTask } from '../store/tasks'
 import './TaskWizard.css'
 
 interface TaskWizardProps {
   today: string
   task?: PendingTask | null
   onClose: () => void
-  onSave: (name: string, startDate: string, endDate?: string) => Promise<void>
+  onSave: (name: string, startDate: string, endDate?: string, groupName?: string) => Promise<void>
 }
 
 export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardProps) {
@@ -15,6 +16,23 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
   const [details, setDetails] = useState(false)
   const [start, setStart] = useState(task?.startDate)
   const [end, setEnd] = useState(task?.endDate ?? '')
+  const groups = useTasksStore(state => state.groups.names)
+  const createGroup = useTasksStore(state => state.createGroup)
+  const [group, setGroup] = useState(task?.groupName ?? '')
+  const [creating, setCreating] = useState(false)
+  const [draft, setDraft] = useState('')
+  const selected = groups.find(item => groupKey(item) === groupKey(group)) ?? ''
+  const duplicate = groups.some(item => groupKey(item) === groupKey(draft))
+  const reserved = ['default (no group)', '+ create new group'].includes(groupKey(draft))
+
+  const addGroup = () => {
+    if (!draft.trim() || duplicate || reserved) return
+    createGroup(draft.trim())
+    setGroup(draft.trim())
+    setDraft('')
+    setCreating(false)
+  }
+
   const startDate = start || today
   const invalid = !!end && end < startDate
 
@@ -25,8 +43,8 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
       setDetails(true)
       return
     }
-    if (invalid) return
-    await onSave(name.trim(), startDate, end || undefined)
+    if (invalid || creating) return
+    await onSave(name.trim(), startDate, end || undefined, selected || undefined)
     onClose()
   }
 
@@ -59,6 +77,42 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
                   End date must be on or after the start date.
                 </small>
               )}
+              <label className="task-wizard-label mt-3" htmlFor="task-group">Group (optional)</label>
+              <select id="task-group" className="task-wizard-input"
+                value={creating ? 'create' : selected ? 'group:' + selected : ''}
+                onChange={event => {
+                  const value = event.target.value
+                  setCreating(value === 'create')
+                  if (value !== 'create') setGroup(value.slice('group:'.length))
+                }}>
+                <option value="">Default (No group)</option>
+                {groups.map(item => <option key={item} value={'group:' + item}>{item}</option>)}
+                <option value="create">+ Create new group</option>
+              </select>
+              {creating && (
+                <>
+                  <label className="task-wizard-label mt-3" htmlFor="task-group-name">Group name</label>
+                  <div className="d-flex gap-2">
+                    <input autoFocus id="task-group-name" className="task-wizard-input"
+                      value={draft} onChange={event => setDraft(event.target.value)}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                          event.preventDefault()
+                          addGroup()
+                        }
+                      }} />
+                    <button type="button" className="task-wizard-btn task-wizard-btn--ok"
+                      disabled={!draft.trim() || duplicate || reserved} onClick={addGroup}>
+                      Create
+                    </button>
+                  </div>
+                  {(duplicate || reserved) && (
+                    <small role="alert">
+                      {duplicate ? 'This group already exists. Select it above.' : 'Choose another group name.'}
+                    </small>
+                  )}
+                </>
+              )}
             </>
           ) : (
             <>
@@ -74,7 +128,7 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
               {details ? 'Back' : 'Cancel'}
             </button>
             <button type="submit" className="task-wizard-btn task-wizard-btn--ok"
-              disabled={!name.trim() || (details && invalid)} data-testid="taskWizardOk">
+              disabled={!name.trim() || (details && (invalid || creating))} data-testid="taskWizardOk">
               {details ? task ? 'Save' : 'Create Task' : 'Next'}
             </button>
           </div>

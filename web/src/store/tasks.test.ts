@@ -32,6 +32,23 @@ describe('task synchronization coordinator', () => {
     await useHabitsStore.getState().load('google:user-1')
   })
 
+  it('persists standalone groups per account and merges offline duplicates with Drive', async () => {
+    const store = useTasksStore.getState()
+    store.createGroup('Office')
+    store.createGroup('Home')
+    store.load('guest:local')
+    expect(useTasksStore.getState().groups.names).toEqual([])
+    store.load('google:user-1')
+    expect(store.hasPendingChanges()).toBe(true)
+    drive.loads.mockResolvedValue({
+      tasks: [], taskGroups: ['office', 'Travel'], file: { id: 'file', version: '1' },
+    })
+    await store.flushToDrive(async () => 'token')
+    expect(drive.saves.mock.calls[0][10]).toEqual(['office', 'Travel', 'Home'])
+    expect(store.hasPendingChanges()).toBe(false)
+    expect(useTasksStore.getState().groups.names).toEqual(['office', 'Travel', 'Home'])
+  })
+
   it('serializes overlapping requests and preserves an edit made in flight', async () => {
     let releaseFirst: ((value: unknown) => void) | undefined
     const firstLoad = new Promise((resolve) => {
