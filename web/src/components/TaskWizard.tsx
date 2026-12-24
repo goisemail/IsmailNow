@@ -1,3 +1,4 @@
+import WizardProgress from './WizardProgress'
 import { useState } from 'react'
 import type { PendingTask } from '../store/tasks'
 import './TaskWizard.css'
@@ -12,7 +13,7 @@ interface TaskWizardProps {
 export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardProps) {
   const [name, setName] = useState(task?.title ?? '')
   const [details, setDetails] = useState(false)
-  const [start, setStart] = useState(task?.startDate ?? '')
+  const [start, setStart] = useState(task?.startDate)
   const [end, setEnd] = useState(task?.endDate ?? '')
   const startDate = start || today
   const invalid = !!end && end < startDate
@@ -39,7 +40,7 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
       aria-labelledby="task-wizard-title"
     >
       <div className="task-wizard-card">
-        <div className="text-center small mb-1">Step {details ? 2 : 1} of 2</div>
+        <WizardProgress current={details ? 2 : 1} total={2} />
         <h2 className="task-wizard-title" id="task-wizard-title">
           {details ? 'Task details' : task ? 'Edit Task' : 'Add Task'}
         </h2>
@@ -48,10 +49,8 @@ export default function TaskWizard({ today, task, onClose, onSave }: TaskWizardP
             <>
               <label className="task-wizard-label" htmlFor="task-start">Start date (optional)</label>
               <input autoFocus type="date" id="task-start" className="task-wizard-input"
-                value={start} onChange={event => setStart(event.target.value)}
-                aria-describedby="task-start-help" />
-              <small id="task-start-help" className="d-block mb-3 mt-1">Leave blank to start today.</small>
-              <label className="task-wizard-label" htmlFor="task-end">End date (optional)</label>
+                value={start ?? today} onChange={event => setStart(event.target.value)} />
+              <label className="task-wizard-label mt-3" htmlFor="task-end">End date (optional)</label>
               <input type="date" id="task-end" className="task-wizard-input"
                 value={end} min={startDate} onChange={event => setEnd(event.target.value)}
                 aria-invalid={invalid} aria-describedby={invalid ? 'task-date-error' : undefined} />

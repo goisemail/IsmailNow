@@ -19,11 +19,16 @@ afterEach(() => {
   useTasksStore.getState().clearMemory()
 })
 
-it('uses local today without a deadline when both fields are blank', async () => {
+it('preselects local today and leaves the deadline empty', async () => {
   render(<Tasks today={today} />)
   click('Add task')
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
   fill(/Task name/, 'Read')
   click('Next')
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
+  expect(screen.getByLabelText(/Start date/)).toHaveValue(today)
+  expect(screen.getByLabelText(/End date/)).toHaveValue('')
+  expect(screen.queryByText(/Leave blank to start today/)).toBeNull()
   click('Create Task')
   await screen.findByLabelText('Read pending')
   expect(useTasksStore.getState().tasks[0].startDate).toBe(today)

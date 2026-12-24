@@ -8,23 +8,6 @@
   max-width: 460px;
 }
 
-.habit-wizard-progress {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.habit-wizard-progress span {
-  height: 4px;
-  border-radius: 999px;
-  background: #dee2e6;
-}
-
-.habit-wizard-progress span.active {
-  background: #e72372;
-}
-
 .habit-wizard-step-title {
   margin: -12px 0 16px;
   color: #868e96;
@@ -180,14 +163,6 @@
   .habit-wizard-custom {
     color: #adb5bd;
     background: #2d2d3a;
-  }
-
-  .habit-wizard-progress span {
-    background: #495057;
-  }
-
-  .habit-wizard-progress span.active {
-    background: #e72372;
   }
 
   .habit-wizard-choice-grid button,
