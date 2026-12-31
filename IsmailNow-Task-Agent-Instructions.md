@@ -34,6 +34,7 @@ This example is one element of `tasks`. Replace all example values. Never insert
 {
   "id": "68e8e525-66ad-46a1-9b9f-0822ab83896d",
   "title": "Send the revised proposal to Priya",
+  "groupName": "Sales",
   "startDate": "2026-09-14",
   "endDate": "2026-09-16",
   "createdAt": "2026-09-14T05:30:00.000Z",
@@ -44,7 +45,9 @@ This example is one element of `tasks`. Replace all example values. Never insert
 - Generate a unique UUID for each new task. Use a concise, nonempty title.
 - Resolve relative dates in the owner's time zone. Use real calendar dates in `YYYY-MM-DD` format. Ask if the start date cannot be determined. Omit `endDate` unless specified. It must be on or after `startDate`.
 - Set both timestamps to the same current UTC instant on creation. Use ISO 8601 with milliseconds and a trailing Z.
-- Include `groupName` only when requested and matched to an existing group. Omit unused optional fields. Never add the local-only `synced` flag.
+- Every new task must include `groupName`. For each task, apply the predefined rules for the job that produced it, using the job criteria and result. Agents handling multiple jobs must evaluate each task separately.
+- Use the exact name from `taskGroups`. If no single existing group matches, pause that task and ask the owner. Never guess, create a group or save an ungrouped task.
+- Omit unused optional fields. Never add the local-only `synced` flag.
 
 ## Existing tasks and reporting
 
