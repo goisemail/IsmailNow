@@ -48,6 +48,8 @@ it('respects the selected start date and uses the local day for reminders', asyn
   expect(screen.queryByText('Due today')).toBeNull()
   rerender(dashboard('2026-08-02', '2026-08-02'))
   expect(screen.getByText('Due today')).toBeInTheDocument()
+  expect(screen.getByText('Today (1)')).toBeInTheDocument()
+  expect(screen.queryByText(/Overdue/)).toBeNull()
   fireEvent.click(screen.getByLabelText('Report pending'))
   expect(screen.queryByText('Due today')).toBeNull()
 })
