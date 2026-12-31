@@ -26,7 +26,7 @@ beforeEach(() => {
     title, startDate, id: title, synced: true,
     createdAt: today + 'T12:00:0' + index + 'Z',
     updatedAt: today + 'T12:00:0' + index + 'Z',
-    endDate: '2026-09-01',
+    endDate: startDate,
   }))
   useTasksStore.setState({ tasks })
 })

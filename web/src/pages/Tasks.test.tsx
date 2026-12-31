@@ -176,3 +176,18 @@ it('edits a completed task without reopening it and refreshes group membership',
     startDate: '2026-07-24', endDate: '2026-07-27', completedDate: '2026-07-26', synced: false,
   })
 })
+
+it('keeps a multi-day task in Today through its deadline', async () => {
+  await useTasksStore.getState().addTask('Report', '2026-12-26', '2026-12-31')
+  const { rerender } = render(<Tasks today="2026-12-30" />)
+  expect(screen.getByText('Today (1)')).toBeInTheDocument()
+
+  rerender(<Tasks today="2026-12-31" />)
+  expect(screen.getByText('Today (1)')).toBeInTheDocument()
+  expect(screen.getByText('Due today')).toBeInTheDocument()
+  expect(screen.queryByText(/Overdue/)).toBeNull()
+
+  rerender(<Tasks today="2027-01-01" />)
+  expect(screen.getByText('Overdue (1)')).toBeInTheDocument()
+  expect(screen.queryByText('Today (1)')).toBeNull()
+})
